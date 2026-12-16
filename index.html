@@ -86,6 +86,8 @@ canvas{display:block;position:absolute;inset:0;touch-action:none}
 #toast{position:absolute;left:50%;top:60px;transform:translate(-50%,-160px);display:flex;align-items:center;gap:10px;width:min(340px,calc(100% - 24px));background:#ffd866;color:#3a0c16;border-radius:16px;padding:8px 14px;box-shadow:0 10px 30px rgba(0,0,0,.45);transition:transform .35s cubic-bezier(.2,1.4,.4,1);pointer-events:none;z-index:5}
 #toast{opacity:0}#toast.show{transform:translate(-50%,0);opacity:1}
 #card li .who small{white-space:normal}
+#upd{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:6;display:none;min-height:44px;padding:0 18px;border:2px solid #fff3b0;border-radius:22px;background:#ffd866;color:#3a0c16;font:800 15px "Baloo 2",system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.45);cursor:pointer;white-space:nowrap}
+#upd.on{display:block}
 #card .btns button.ghost{padding:0 16px;font-size:16px;min-height:44px}
 #toast svg{flex:none;width:34px;height:34px}
 #toast small{display:block;font-size:13px;font-weight:600;line-height:1.2}
@@ -105,6 +107,7 @@ canvas{display:block;position:absolute;inset:0;touch-action:none}
 <button id="snd" aria-label="Pause and settings"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="#ffd866"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="#ffd866"/></svg></button>
 <div id="card"></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<button id="upd" aria-live="polite">New version ready · Tap to refresh</button>
 <div id="pw"><button id="pwS" aria-label="Steel dart: smashes through ornaments" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#cfd8df" stroke="#6b747c" stroke-width="1.5"/><path d="M12 6v11M9.5 9.5L12 6l2.5 3.5" stroke="#4a5258" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg><b>3</b></button><button id="pwM" aria-label="Bullseye magnet: pulls your dart to the bull" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 3h4v9a3 3 0 0 0 6 0V3h4v9a7 7 0 0 1-14 0z" fill="#e6394f"/><path d="M5 3h4v3H5zM15 3h4v3h-4z" fill="#dfe6ec"/></svg><b>3</b></button></div>
 </div>
 <div id="rot" aria-live="polite"><svg viewBox="0 0 24 24" fill="none" stroke="#ffd866" stroke-width="1.8" stroke-linecap="round"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18.5h2"/></svg><h2>Turn your phone upright</h2><p>Pip's Shelf Shot plays in portrait only.</p></div>
@@ -215,13 +218,13 @@ let COINS=0,OWN={},EQ={dart:'classic',outfit:'classic',pet:'none'};
 try{const c=localStorage.getItem('pipdarts.coins');COINS=c==null?Object.keys(GOT).length*25:+c||0;OWN=JSON.parse(localStorage.getItem('pipdarts.own')||'{}')||{};EQ=Object.assign(EQ,JSON.parse(localStorage.getItem('pipdarts.eq')||'{}')||{})}catch(e){}
 for(const k in EQ)if(!SHOP[k][EQ[k]])EQ[k]=Object.keys(SHOP[k])[0];
 function saveShop(){try{localStorage.setItem('pipdarts.coins',COINS);localStorage.setItem('pipdarts.own',JSON.stringify(OWN));localStorage.setItem('pipdarts.eq',JSON.stringify(EQ))}catch(e){}}
-let ST={darts:0,b50:0,b25:0,trip:0,hi:0,elf:0,flakes:0,nights:0,daily:0,co:0,classic:0,vs:{easy:[0,0],medium:[0,0],hard:[0,0],vhard:[0,0]}};
+let ST={sd:0,sp:0,on:0,dbl:0,darts:0,b50:0,b25:0,trip:0,hi:0,elf:0,flakes:0,nights:0,daily:0,co:0,classic:0,vs:{easy:[0,0],medium:[0,0],hard:[0,0],vhard:[0,0]}};
 try{const o=JSON.parse(localStorage.getItem('pipdarts.stats')||'{}')||{};ST=Object.assign(ST,o);ST.vs=Object.assign({easy:[0,0],medium:[0,0],hard:[0,0],vhard:[0,0]},o.vs||{})}catch(e){}
 function saveST(){try{localStorage.setItem('pipdarts.stats',JSON.stringify(ST))}catch(e){}}
-function trackHit(r){if(r.bull===2)ST.b50++;else if(r.bull)ST.b25++;if(r.m===3&&!r.bull)ST.trip++;ST.hi=Math.max(ST.hi,r.pts||0);saveST()}
+function trackHit(r){ST.sp+=r.pts||0;if(r.pts>0)ST.on++;if(r.m===2)ST.dbl++;if(r.bull===2)ST.b50++;else if(r.bull)ST.b25++;if(r.m===3&&!r.bull)ST.trip++;ST.hi=Math.max(ST.hi,r.pts||0);saveST()}
 function statsCard(){const cell=(v,l)=>`<span><b>${v}</b>${l}</span>`,D=dailyData();
  const rows=Object.keys(DIFF).map(k=>{const [w,l]=ST.vs[k],n=w+l;return `<li><span class="n"></span><span class="who">${DIFF[k][0]}<small>${n?Math.round(w/n*100)+'% win rate':'Not played yet'}</small></span><span class="sc">${w}–${l}</span></li>`}).join('');
- showCard(`<h2>Your stats</h2><div class="stats">${cell(ST.darts,'darts thrown')}${cell(ST.b50,'bullseyes')}${cell(ST.b25,'outer bulls')}${cell(ST.trip,'triples')}${cell(ST.flakes,'snowflakes')}${cell(ST.elf,'elf bonks')}</div><div class="stats">${cell(best,'12 Nights best')}${cell(ST.nights,'12 Nights done')}${cell(D.allBest||0,'daily best')}${cell(ST.co||'–','best checkout')}</div><div class="lbl">Record vs Pip (wins–losses)</div><ol>${rows}</ol><div class="btns"><button data-act="back">Done</button></div>`)}
+ showCard(`<h2>Your stats</h2><div class="stats">${cell(ST.darts,'darts thrown')}${cell(ST.b50,'bullseyes')}${cell(ST.b25,'outer bulls')}${cell(ST.trip,'triples')}${cell(ST.flakes,'snowflakes')}${cell(ST.elf,'elf bonks')}</div><div class="stats">${cell(best,'12 Nights best')}${cell(ST.nights,'12 Nights done')}${cell(D.allBest||0,'daily best')}${cell(ST.co||'–','best checkout')}</div><div class="lbl">Accuracy</div><div class="stats">${cell(ST.dbl,'doubles')}${cell(ST.sd?Math.round(ST.on/ST.sd*100)+'%':'–','darts that score')}${cell(ST.sd?(ST.sp/ST.sd*3).toFixed(1):'–','3-dart average')}</div><p class="sm">Counted from this update on. The average uses board points, before bonuses.</p><div class="lbl">Record vs Pip (wins–losses)</div><ol>${rows}</ol><div class="btns"><button data-act="back">Done</button></div>`)}
 function earn(n){COINS+=n;saveShop()}
 const qualifies=sc=>sc>0&&(BOARD.length<10||sc>BOARD[BOARD.length-1].s);
 
@@ -484,8 +487,8 @@ function startDaily(){G.daily=true;G.combo=0;G.rng=mulberry(todayKey());G.mode='
  {const sh=sshuf(Object.keys(PR).filter(k=>k!=='boss'),G.rng);const nb=k=>k==='lightstrand'||k==='yeti';G.dailyAct=[sh[0],sh.slice(1).find(k=>!(nb(k)&&nb(sh[0])))]}startNight(1)}
 function dailyEnd(){
  G.phase='end';const sc=G.score,D=dailyData();D.tries++;const nb=D.best==null||sc>D.best;if(nb)D.best=sc;D.allBest=Math.max(D.allBest||0,sc);try{localStorage.setItem('pipdarts.daily',JSON.stringify(D))}catch(e){}
- const c=Math.max(0,Math.floor(sc/5));earn(c);ST.daily++;saveST();
- showCard(`<div class="tag">Daily challenge</div><h1>${nb?'New daily best!':'Daily done'}</h1><div class="big">${sc}</div><p class="sm">Today's best: ${D.best} · Tries today: ${D.tries} · All-time daily best: ${D.allBest}</p><p class="newa">+${c} jingle coins</p><p class="sm">New pranks arrive tomorrow.</p><div class="btns"><button data-act="daily">Try again</button><button class="ghost" data-act="menu">Menu</button></div>`);
+ const c=Math.max(0,Math.floor(sc/5));earn(c);ST.daily++;saveST();G.share=`I scored ${sc} on today's Pip's Shelf Shot daily challenge! 🎯`;
+ showCard(`<div class="tag">Daily challenge</div><h1>${nb?'New daily best!':'Daily done'}</h1><div class="big">${sc}</div><p class="sm">Today's best: ${D.best} · Tries today: ${D.tries} · All-time daily best: ${D.allBest}</p><p class="newa">+${c} jingle coins</p><p class="sm">New pranks arrive tomorrow.</p><div class="btns"><button data-act="daily">Try again</button><button class="ghost" data-act="menu">Menu</button><button class="ghost" data-act="share">Share score</button></div>`);
  if(nb){burst(W/2,H*.4,50,['#ffd34d','#e6394f','#2a9456','#fff'],360,'confetti');S.fanfare()}
 }
 function goNight(){hideCard();G.phase='aim';if(G.night>1&&!G.daily&&!has('boss')){say(`Welcome to ${ROOMS[G.room][0]}!`,1.8);setTimeout(()=>{if(G.phase==='aim'&&G.act.length)say(G.act.map(k=>PR[k].say).join(' '),2.4)},1900);return}if(G.act.length)say(G.act.map(k=>PR[k].say).join(' '),2.6);else say('Go on then.',2)}
@@ -577,7 +580,8 @@ function drawEnding(){const t=G.endT,s=L.s,c=ctx;
 }
 function endCard(){
  const sc=G.score,T0=TITLES[tIdx(sc)],nx=TITLES[tIdx(sc)+1],q=G.saved<0&&qualifies(sc);
- showCard(`<div class="tag">Morning</div><h1>${G.nb?'New best!':'Final score'}</h1><div class="big">${sc}</div><div class="ttl">${T0[1]}</div><p class="sm">${T0[2]}${nx?` Score ${nx[0]} to become a ${nx[1]}.`:''}</p><div class="stats"><span><b>${G.stats.top}</b>best dart</span><span><b>${G.stats.bulls}</b>bullseyes</span><span><b>${G.stats.flakes}</b>snowflakes</span><span><b>${G.stats.elf}</b>elf bonks</span></div><p class="newa">+${G.lastCoins} jingle coins</p>${G.newAch.length?`<p class="newa">New achievements: ${G.newAch.map(esc).join(', ')}</p>`:''}${q?`<form id="nm"><input id="nmi" maxlength="12" placeholder="Your name" aria-label="Your name for the leaderboard" value="${esc(lastName)}" autocomplete="nickname"><button type="submit">Save</button></form><p class="sm">You made the top 10!</p>`:''}<div class="btns"><button data-act="start">Play again</button><button class="ghost" data-act="menu">Menu</button><button class="ghost" data-act="board">Leaderboard</button><button class="ghost" data-act="ach">Achievements</button><button class="ghost" data-act="shop">The Workshop</button></div>`);
+ G.share=`I scored ${sc} in 12 Nights of Pip and earned the title ${T0[1]}! 🎯`;
+ showCard(`<div class="tag">Morning</div><h1>${G.nb?'New best!':'Final score'}</h1><div class="big">${sc}</div><div class="ttl">${T0[1]}</div><p class="sm">${T0[2]}${nx?` Score ${nx[0]} to become a ${nx[1]}.`:''}</p><div class="stats"><span><b>${G.stats.top}</b>best dart</span><span><b>${G.stats.bulls}</b>bullseyes</span><span><b>${G.stats.flakes}</b>snowflakes</span><span><b>${G.stats.elf}</b>elf bonks</span></div><p class="newa">+${G.lastCoins} jingle coins</p>${G.newAch.length?`<p class="newa">New achievements: ${G.newAch.map(esc).join(', ')}</p>`:''}${q?`<form id="nm"><input id="nmi" maxlength="12" placeholder="Your name" aria-label="Your name for the leaderboard" value="${esc(lastName)}" autocomplete="nickname"><button type="submit">Save</button></form><p class="sm">You made the top 10!</p>`:''}<div class="btns"><button data-act="start">Play again</button><button class="ghost" data-act="menu">Menu</button><button class="ghost" data-act="share">Share score</button><button class="ghost" data-act="board">Leaderboard</button><button class="ghost" data-act="ach">Achievements</button><button class="ghost" data-act="shop">The Workshop</button></div>`);
 }
 function achCard(){
  const n=ACH.filter(a=>GOT[a[0]]).length;
@@ -590,7 +594,7 @@ card.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)r
  else if(a==='setback'){if(G.setRet==='pause')pauseCard();else{card.innerHTML=G.savedCard||'';if(G.savedHidden)hideCard()}}
  else if(a==='settings'){G.savedCard=card.innerHTML;G.savedHidden=false;settingsCard('restore')}else if(a==='daily'){S.jingle();startDaily()}else if(a==='stats')statsCard();
  else if(a==='shop')shopCard();else if(a==='shoptab')shopCard(b.dataset.v);else if(a==='buy')buy(b.dataset.k,b.dataset.id);else if(a==='equip'){EQ[b.dataset.k]=b.dataset.id;saveShop();shopCard(b.dataset.k)}
- else if(a==='setup'){MS.game=b.dataset.g;setupCard()}else if(a==='x01'){MS.game=b.dataset.v;setupCard()}else if(a==='opp'){MS.vs=b.dataset.v;setupCard()}else if(a==='diff'){MS.diff=b.dataset.v;setupCard()}else if(a==='dbl'){MS.dbl=b.dataset.v==='1';setupCard()}else if(a==='mstart'){S.jingle();startMatch()}else if(a==='menu'){if(G.phase==='end')quitToMenu();else titleCard()}});
+ else if(a==='setup'){MS.game=b.dataset.g;setupCard()}else if(a==='x01'){MS.game=b.dataset.v;setupCard()}else if(a==='opp'){MS.vs=b.dataset.v;setupCard()}else if(a==='diff'){MS.diff=b.dataset.v;setupCard()}else if(a==='dbl'){MS.dbl=b.dataset.v==='1';setupCard()}else if(a==='mstart'){S.jingle();startMatch()}else if(a==='share')shareScore(b);else if(a==='menu'){if(G.phase==='end')quitToMenu();else titleCard()}});
 card.addEventListener('submit',e=>{e.preventDefault();const i=document.getElementById('nmi');const nm=(i&&i.value.trim()||'Elf fan').slice(0,12);saveScore(nm)});
 function saveScore(nm){
  lastName=nm;const ent={n:nm,s:G.score,t:TITLES[tIdx(G.score)][1],d:new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'}),id:Date.now()};
@@ -768,7 +772,7 @@ function release(){
  const d=Math.hypot(tx-o.x,ty-o.y);
  G.fly={ox:o.x,oy:o.y,tx,ty,u:0,dur:.24+d/2600,cx:o.x,cy:o.y,ang:Math.max(-.5,Math.min(.5,Math.atan2(tx-o.x,o.y-ty))),arc:Math.min(70,d*.2),wind:has('blizzard')?G.wind:0,sk:EQ.dart,tx0:tx,ty0:ty};
  const fl=G.fly;if(G.mode==='nights'){if(G.armS&&G.steel>0){fl.steel=true;fl.sk='steel';G.steel--;G.armS=false}if(G.armM&&G.mag>0){fl.mag=true;fl.wind=0;G.mag--;G.armM=false}syncPw()}G.lastSk=fl.sk;
- G.hint=false;S.whoosh();ST.darts++;if(has('boss')&&G.mode==='nights'&&Math.random()<.55){G.dodgeTo=(Math.random()<.5?-1:1)*L.R*.5;setTimeout(()=>say(pick(['Nope!','Too slow!','Whoops!']),.9),60)}
+ G.hint=false;S.whoosh();ST.darts++;ST.sd++;if(has('boss')&&G.mode==='nights'&&Math.random()<.55){G.dodgeTo=(Math.random()<.5?-1:1)*L.R*.5;setTimeout(()=>say(pick(['Nope!','Too slow!','Whoops!']),.9),60)}
 }
 function impact(x,y,flk){
  if(G.mode!=='nights'){matchImpact(x,y);return}
@@ -926,8 +930,9 @@ function matchEnd(){
  if(!vsPip)unlock('friendly');
  if(!M.counted){M.counted=true;ST.classic++;if(vsPip)ST.vs[MS.diff][youWon?0:1]++;saveST();M.coins=vsPip?(youWon?{easy:20,medium:40,hard:60,vhard:100}[MS.diff]:10):10;earn(M.coins);let gp=0;try{gp=(+localStorage.getItem('pipdarts.games')||0)+1;localStorage.setItem('pipdarts.games',gp)}catch(e){}if(gp>=5)unlock('regular')}
  const name=G.mode==='x01'?M.game:'Cricket';
+ G.share=vsPip?(youWon?`I beat Pip at ${name} on ${DIFF[MS.diff][0]}! 🎯`:`Pip beat me at ${name} on ${DIFF[MS.diff][0]}. Rematch coming! 🎯`):`${w.name} won our game of ${name}! 🎯`;
  const line=G.mode==='x01'?M.pl.map(p=>`<span><b>${p.rem}</b>${esc(p.name)} left</span>`).join(''):M.pl.map(p=>`<span><b>${p.pts}</b>${esc(p.name)} points</span>`).join('');
- showCard(`<div class="tag">${name}</div><h1>${vsPip?(youWon?'You beat Pip!':'Pip wins!'):esc(w.name)+' wins!'}</h1><p>${vsPip?(youWon?'Pip is sulking on the shelf.':'Pip does a victory jig. Rematch?'):'Nice game, both of you.'}</p><div class="stats">${line}</div><p class="newa">+${M.coins} jingle coins</p><div class="btns"><button data-act="mstart">Rematch</button><button class="ghost" data-act="menu">Menu</button><button class="ghost" data-act="shop">The Workshop</button></div>`);
+ showCard(`<div class="tag">${name}</div><h1>${vsPip?(youWon?'You beat Pip!':'Pip wins!'):esc(w.name)+' wins!'}</h1><p>${vsPip?(youWon?'Pip is sulking on the shelf.':'Pip does a victory jig. Rematch?'):'Nice game, both of you.'}</p><div class="stats">${line}</div><p class="newa">+${M.coins} jingle coins</p><div class="btns"><button data-act="mstart">Rematch</button><button class="ghost" data-act="menu">Menu</button><button class="ghost" data-act="share">Share</button><button class="ghost" data-act="shop">The Workshop</button></div>`);
  if(vsPip){if(youWon){mood('mad',4);say('Best two out of three!',4)}else{mood('laugh',4);say('Elf wins! Elf wins!',4);S.giggle()}}
 }
 function matchHud(){
@@ -1102,6 +1107,19 @@ function hud(){
 let last=performance.now();
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!ROT&&!G.paused)update(dt);render();{const sh=G.mode==='nights'&&!G.daily&&!G.paused&&(G.phase==='aim'||G.phase==='wait');if(sh!==pwShown){pwShown=sh;pwEl.style.display=sh?'flex':'none';if(sh)syncPw()}}requestAnimationFrame(frame)}
 addEventListener('resize',layout);addEventListener('orientationchange',()=>setTimeout(layout,250));
+function shareScore(btn){
+ const url=location.protocol.startsWith('http')?location.href.split(/[?#]/)[0].replace(/index\.html$/,''):'https://gearytime.github.io/Pips-Shelf-Shot/',text=G.share||"Come play Pip's Shelf Shot! 🎯";
+ const done=t=>{const o=btn.textContent;btn.textContent=t;setTimeout(()=>{if(btn.isConnected)btn.textContent=o},1800)};
+ if(navigator.share){navigator.share({title:"Pip's Shelf Shot",text,url}).catch(()=>{});return}
+ const all=text+' '+url;
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(all).then(()=>done('Copied!'),()=>done('Could not copy'));else done('Could not copy');
+}
+if('serviceWorker' in navigator&&isSecureContext){
+ const upd=document.getElementById('upd');
+ upd.addEventListener('click',()=>location.reload());
+ navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='pip-update')upd.classList.add('on')});
+ addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
 layout();titleCard();requestAnimationFrame(frame);
 if(document.fonts&&document.fonts.load)Promise.all([document.fonts.load('800 20px "Baloo 2"'),document.fonts.load('700 20px "Mountains of Christmas"')]).then(()=>buildBoard()).catch(()=>{});
 }
