@@ -264,9 +264,12 @@ const S={
  bong(){tone(196,2.2,'sine',.32);tone(392,1.6,'sine',.12);tone(588,1.1,'triangle',.05)},
  tick(){tone(1800,.04,'square',.05);tone(1200,.05,'triangle',.08,.02)},
  toot(){tone(330,.32,'sawtooth',.06,0,380);tone(660,.32,'square',.03,0,760)},
- boom(){nz(.7,.55,'lowpass',500,60);tone(70,.5,'sine',.35,0,35)},
- crackle(){for(let i=0;i<7;i++)nz(.05,.18,'highpass',5000,0,i*.06+Math.random()*.04)}
+ fwLaunch(){tone(rnd(480,620),.85,'sine',.02,0,rnd(1300,1800));nzSoft(.7,.05,'bandpass',900,2400,0,.25)},
+ boom(){const v=rnd(.55,.85);nzSoft(1.6,.5*v,'lowpass',420,70,0,.02);tone(62,.9,'sine',.4*v,0,34)},
+ crackle(){for(let i=0;i<6;i++)tone(rnd(2200,3600),rnd(.25,.45),'sine',.014,.05+i*rnd(.07,.13))}
 };
+// Noise that fades in instead of starting at full volume, so it doesn't click.
+function nzSoft(d,v,ft,f,f2,w,att){if(!AC)return;const t=AC.currentTime+(w||0),s=AC.createBufferSource();s.buffer=NB;const fl=AC.createBiquadFilter();fl.type=ft;fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+d);const g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+(att||.02));g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl);fl.connect(g);g.connect(MG);s.start(t,Math.random()*.4);s.stop(t+d+.05)}
 
 /* ---------- music: public-domain carols (Jingle Bells 1857, Deck the Halls, We Wish You a Merry Christmas) and Auld Lang Syne (traditional Scottish) for New Year's Eve ---------- */
 function nf(n){const m=/^([A-G])(#|b)?(\d)$/.exec(n),k={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0)+12*(+m[3]+1);return 440*Math.pow(2,(k-69)/12)}
@@ -613,8 +616,8 @@ card.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)r
  else if(a==='setback'){if(G.setRet==='pause')pauseCard();else{card.innerHTML=G.savedCard||'';if(G.savedHidden)hideCard()}}
  else if(a==='settings'){G.savedCard=card.innerHTML;G.savedHidden=false;settingsCard('restore')}else if(a==='daily'){S.jingle();startDaily()}else if(a==='stats')statsCard();
  else if(a==='shop')shopCard();else if(a==='shoptab')shopCard(b.dataset.v);else if(a==='buy')buy(b.dataset.k,b.dataset.id);else if(a==='equip'){EQ[b.dataset.k]=b.dataset.id;saveShop();shopCard(b.dataset.k)}
- else if(a==='setup'){MS.game=b.dataset.g;setupCard()}else if(a==='x01'){MS.game=b.dataset.v;setupCard()}else if(a==='opp'){MS.vs=b.dataset.v;setupCard()}else if(a==='diff'){MS.diff=b.dataset.v;setupCard()}else if(a==='dbl'){MS.dbl=b.dataset.v==='1';setupCard()}else if(a==='copp'){MS.cvs=b.dataset.v;setupCard()}else if(a==='mstart'){S.jingle();startMatch()}else if(a==='share')shareScore(b);else if(a==='menu'){if(G.phase==='end')quitToMenu();else titleCard()}});
-card.addEventListener('submit',e=>{e.preventDefault();const i=document.getElementById('nmi');const nm=(i&&i.value.trim()||'Elf fan').slice(0,12);saveScore(nm)});
+ else if(a==='setup'){MS.game=b.dataset.g;setupCard()}else if(a==='x01'){MS.game=b.dataset.v;setupCard()}else if(a==='opp'){MS.vs=b.dataset.v;setupCard()}else if(a==='diff'){MS.diff=b.dataset.v;setupCard()}else if(a==='dbl'){MS.dbl=b.dataset.v==='1';setupCard()}else if(a==='copp'){MS.cvs=b.dataset.v;setupCard()}else if(a==='cboard')clockBoardCard();else if(a==='cback'){if(G.phase==='end'&&G.mode==='clock')clockEnd();else setupCard()}else if(a==='mstart'){S.jingle();startMatch()}else if(a==='share')shareScore(b);else if(a==='menu'){if(G.phase==='end')quitToMenu();else titleCard()}});
+card.addEventListener('submit',e=>{e.preventDefault();const i=document.getElementById('nmi');const nm=(i&&i.value.trim()||'Elf fan').slice(0,12);if(G.mode==='clock')saveClockScore(nm);else saveScore(nm)});
 function saveScore(nm){
  lastName=nm;const ent={n:nm,s:G.score,t:TITLES[tIdx(G.score)][1],d:new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'}),id:Date.now()};
  BOARD.push(ent);BOARD.sort((a,b)=>b.s-a.s);BOARD=BOARD.slice(0,10);G.saved=ent.id;
@@ -864,6 +867,18 @@ function drawFlake(f){const s=L.s,r=f.r;ctx.save();ctx.translate(f.x,f.y);ctx.ro
 const MS={game:'cricket',vs:'pip',dbl:true,diff:'medium',cvs:'solo'};
 const NYE_YEAR=(()=>{const d=new Date();return d.getFullYear()+(d.getMonth()>=6?1:0)})();
 let clockBest=0;try{clockBest=+localStorage.getItem('pipdarts.clockbest')||0}catch(e){}
+let CBOARD=[];try{CBOARD=JSON.parse(localStorage.getItem('pipdarts.clockboard')||'[]');if(!Array.isArray(CBOARD))CBOARD=[]}catch(e){CBOARD=[]}
+const cQualifies=d=>d>0&&(CBOARD.length<10||d<CBOARD[CBOARD.length-1].s);
+function clockBoardCard(){
+ const rows=CBOARD.map((r,i)=>`<li class="${r.id===M.cSaved?'me':''}"><span class="n">${i+1}</span><span class="who">${esc(r.n)}<small>${esc(r.d)}</small></span><span class="sc">${esc(r.s)} darts</span></li>`).join('');
+ showCard(`<div class="tag">New Year\u2019s Eve</div><h2>Around the Clock</h2><p class="sm">Fewest darts, solo games, on this device</p>${rows?`<ol>${rows}</ol>`:'<p class="empty">No times yet. Ring in the new year!</p>'}<div class="btns"><button data-act="mstart">${G.phase==='end'?'Play again':'Play'}</button><button class="ghost" data-act="cback">Back</button></div>`);
+}
+function saveClockScore(nm){
+ lastName=nm;const ent={n:nm,s:M.pl[0].darts,d:new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'}),id:Date.now()};
+ CBOARD.push(ent);CBOARD.sort((a,b)=>a.s-b.s);CBOARD=CBOARD.slice(0,10);M.cSaved=ent.id;
+ try{localStorage.setItem('pipdarts.clockboard',JSON.stringify(CBOARD));localStorage.setItem('pipdarts.name',nm)}catch(e){}
+ S.chime();clockBoardCard();
+}
 const clockMin=t=>Math.round((Math.min(t,21)-1)/20*57);
 const clockTime=t=>`11:${String(clockMin(t)).padStart(2,'0')} PM`;
 const DIFF={easy:['Easy',.22],medium:['Medium',.14],hard:['Hard',.08],vhard:['Very hard',.05]};
@@ -875,7 +890,7 @@ function clockSetup(){
   `<div class="opt">Play ${pb('copp','solo',MS.cvs==='solo','Solo')}${pb('copp','pip',MS.cvs==='pip','vs Pip')}${pb('copp','2p',MS.cvs==='2p','2 players')}</div>`+
   (MS.cvs==='pip'?`<div class="opt">Pip's skill ${Object.keys(DIFF).filter(k=>k!=='vhard').map(k=>pb('diff',k,MS.diff===k,DIFF[k][0])).join('')}</div>`:'')+
   (MS.cvs==='solo'&&clockBest?`<p class="sm">Your best: ${clockBest} darts</p>`:'')+
-  `<div class="btns"><button data-act="mstart">Start the countdown</button><button class="ghost" data-act="menu">Back</button></div>`);
+  `<div class="btns"><button data-act="mstart">Start the countdown</button><button class="ghost" data-act="cboard">Leaderboard</button><button class="ghost" data-act="menu">Back</button></div>`+(MS.cvs==='solo'?'<p class="sm">Solo games go on the Around the Clock leaderboard.</p>':''));
 }
 function setupCard(){
  if(MS.game==='clock'){if(MS.diff==='vhard')MS.diff='hard';clockSetup();return}
@@ -1238,9 +1253,9 @@ function nyeTick(dt){
  G.nyeT+=dt;const t=G.nyeT;
  if(G.nyeBongs<3&&t>G.nyeBongs*.9){G.nyeBongs++;S.bong();G.flashW=.12}
  G.fwT-=dt;if(G.fwT<=0&&t<13){G.fwT=t<2.5?.45:rnd(.14,.34);const cols=[['#ff4d6d','#ffd1dc'],['#ffd34d','#fff3b0'],['#7fd0ff','#e8f8ff'],['#c77dff','#f1dcff'],['#7dffb0','#e6fff1']];
-  const k=pick(cols);for(let j=0,n=t>2.5&&Math.random()<.35?2:1;j<n;j++)G.fw.push({x:rnd(W*.1,W*.9),y:H+10,vy:-rnd(560,760)*L.s,ty:rnd(L.hud+30,H*.48),c:j?pick(cols):k});S.whoosh()}
+  const k=pick(cols);for(let j=0,n=t>2.5&&Math.random()<.35?2:1;j<n;j++)G.fw.push({x:rnd(W*.1,W*.9),y:H+10,vy:-rnd(560,760)*L.s,ty:rnd(L.hud+30,H*.48),c:j?pick(cols):k});S.fwLaunch()}
  for(let i=G.fw.length-1;i>=0;i--){const f=G.fw[i];f.y+=f.vy*dt;if(Math.random()<.9)P.push({x:f.x+rnd(-1,1),y:f.y,vx:rnd(-15,15),vy:rnd(10,60),life:0,max:.45,c:'#ffcf80',sz:1.8*L.s,k:'spark',rot:0,vr:0});
-  if(f.y<=f.ty){G.fw.splice(i,1);burst(f.x,f.y,Math.round(rnd(55,80)),f.c,rnd(230,330)*L.s,'spark');burst(f.x,f.y,14,['#fff'],140*L.s,'star');S.boom();if(Math.random()<.6)setTimeout(S.crackle,350)}}
+  if(f.y<=f.ty){G.fw.splice(i,1);burst(f.x,f.y,Math.round(rnd(55,80)),f.c,rnd(230,330)*L.s,'spark');burst(f.x,f.y,14,['#fff'],140*L.s,'star');S.boom();if(Math.random()<.5)setTimeout(S.crackle,300)}}
  if(t>16)clockEnd();
 }
 function drawNye(layer){
@@ -1258,11 +1273,11 @@ function clockEnd(){
  if(!M.counted){M.counted=true;ST.classic++;
   if(!w.ai){unlock('midnight');if(w.darts<=30)unlock('clock30')}
   let nb=false;if(solo){nb=!clockBest||me.darts<clockBest;if(nb){clockBest=me.darts;try{localStorage.setItem('pipdarts.clockbest',clockBest)}catch(e){}}}
-  M.nb=nb;saveST();M.coins=solo?Math.max(10,70-me.darts):vs==='pip'?(youWon?{easy:20,medium:40,hard:60}[MS.diff]||40:10):10;earn(M.coins)}
+  M.nb=nb;M.cSaved=-1;saveST();M.coins=solo?Math.max(10,70-me.darts):vs==='pip'?(youWon?{easy:20,medium:40,hard:60}[MS.diff]||40:10):10;earn(M.coins)}
  G.share=solo?`I went around the clock in ${me.darts} darts and rang in ${NYE_YEAR} with Pip! 🎆`:vs==='pip'?(youWon?`I beat Pip to midnight in Around the Clock on ${DIFF[MS.diff][0]}! 🎆`:`Pip beat me to midnight in Around the Clock. Rematch! 🎆`):`${w.name} reached midnight first in Around the Clock! 🎆`;
  const line=M.pl.map(p=>`<span><b>${p.darts}</b>${esc(p.name)} darts</span>`).join('');
  const h=solo?(M.nb?'New best!':'Happy New Year!'):vs==='pip'?(youWon?'You beat Pip to midnight!':'Pip got there first!'):esc(w.name)+' wins!';
- showCard(`<div class="tag">New Year\u2019s Eve</div><h1>${h}</h1>${solo?`<div class="big">${me.darts}</div><p class="sm">darts to go around the clock${clockBest&&!M.nb?` · Your best: ${clockBest}`:''}</p>`:`<p>${vs==='pip'?(youWon?'Pip blows a sad little noisemaker.':'Pip does a midnight jig.'):'Nice countdown, both of you.'}</p><div class="stats">${line}</div>`}<p class="newa">+${M.coins} jingle coins</p><div class="btns"><button data-act="mstart">Play again</button><button class="ghost" data-act="menu">Menu</button><button class="ghost" data-act="share">Share</button></div>`);
+ showCard(`<div class="tag">New Year\u2019s Eve</div><h1>${h}</h1>${solo?`<div class="big">${me.darts}</div><p class="sm">darts to go around the clock${clockBest&&!M.nb?` · Your best: ${clockBest}`:''}</p>`:`<p>${vs==='pip'?(youWon?'Pip blows a sad little noisemaker.':'Pip does a midnight jig.'):'Nice countdown, both of you.'}</p><div class="stats">${line}</div>`}<p class="newa">+${M.coins} jingle coins</p>${solo&&M.cSaved<0&&cQualifies(me.darts)?`<form id="nm"><input id="nmi" maxlength="12" placeholder="Your name" aria-label="Your name for the leaderboard" value="${esc(lastName)}" autocomplete="nickname"><button type="submit">Save</button></form><p class="sm">You made the Around the Clock top 10!</p>`:''}<div class="btns"><button data-act="mstart">Play again</button><button class="ghost" data-act="menu">Menu</button><button class="ghost" data-act="share">Share</button>${solo?'<button class="ghost" data-act="cboard">Leaderboard</button>':''}</div>`);
  mood(youWon?'mad':'laugh',4);
 }
 function shareScore(btn){
