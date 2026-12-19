@@ -159,6 +159,12 @@ const ACH=[
  ['bull','Bullseye!','Hit the inner bullseye'],
  ['midnight','Happy New Year!','Go around the clock and hit the bullseye at midnight'],
  ['clock30','Countdown Pro','Go around the clock in 30 darts or fewer'],
+ ['clock20','Father Time','Go around the clock in 20 darts or fewer'],
+ ['clockwork','Like Clockwork','Hit six numbers in a row in Around the Clock without missing'],
+ ['timewarp','Time Warp','Jump three numbers ahead with a triple in Around the Clock'],
+ ['stroke','Stroke of Midnight','Hit the bullseye at midnight with your first dart at it'],
+ ['clockpip','First to Midnight','Beat Pip to midnight in Around the Clock'],
+ ['clockhard','Midnight Express','Beat Pip to midnight on Hard'],
  ['ton80','One-Eighty','Score 180 or more in a single night'],
  ['triples','Triple Threat','Land three triples in one night'],
  ['steady','Steady Hands','Score with all three darts in a night'],
@@ -229,7 +235,7 @@ function saveST(){try{localStorage.setItem('pipdarts.stats',JSON.stringify(ST))}
 function trackHit(r){ST.sp+=r.pts||0;if(r.pts>0)ST.on++;if(r.m===2)ST.dbl++;if(r.bull===2)ST.b50++;else if(r.bull)ST.b25++;if(r.m===3&&!r.bull)ST.trip++;ST.hi=Math.max(ST.hi,r.pts||0);saveST()}
 function statsCard(){const cell=(v,l)=>`<span><b>${v}</b>${l}</span>`,D=dailyData();
  const rows=Object.keys(DIFF).map(k=>{const [w,l]=ST.vs[k],n=w+l;return `<li><span class="n"></span><span class="who">${DIFF[k][0]}<small>${n?Math.round(w/n*100)+'% win rate':'Not played yet'}</small></span><span class="sc">${w}–${l}</span></li>`}).join('');
- showCard(`<h2>Your stats</h2><div class="stats">${cell(ST.darts,'darts thrown')}${cell(ST.b50,'bullseyes')}${cell(ST.b25,'outer bulls')}${cell(ST.trip,'triples')}${cell(ST.flakes,'snowflakes')}${cell(ST.elf,'elf bonks')}</div><div class="stats">${cell(best,'12 Nights best')}${cell(ST.nights,'12 Nights done')}${cell(D.allBest||0,'daily best')}${cell(ST.co||'–','best checkout')}</div><div class="lbl">Accuracy</div><div class="stats">${cell(ST.dbl,'doubles')}${cell(ST.sd?Math.round(ST.on/ST.sd*100)+'%':'–','darts that score')}${cell(ST.sd?(ST.sp/ST.sd*3).toFixed(1):'–','3-dart average')}</div><p class="sm">Counted from this update on. The average uses board points, before bonuses.</p><div class="lbl">Record vs Pip (wins–losses)</div><ol>${rows}</ol><div class="btns"><button data-act="back">Done</button></div>`)}
+ showCard(`<h2>Your stats</h2><div class="stats">${cell(ST.darts,'darts thrown')}${cell(ST.b50,'bullseyes')}${cell(ST.b25,'outer bulls')}${cell(ST.trip,'triples')}${cell(ST.flakes,'snowflakes')}${cell(ST.elf,'elf bonks')}</div><div class="stats">${cell(best,'12 Nights best')}${cell(ST.nights,'12 Nights done')}${cell(D.allBest||0,'daily best')}${cell(ST.co||'–','best checkout')}</div><div class="lbl">Around the Clock</div><div class="stats">${cell(clockBest||'–','best (darts)')}${cell(ST.mid||0,'midnights reached')}</div><div class="lbl">Accuracy</div><div class="stats">${cell(ST.dbl,'doubles')}${cell(ST.sd?Math.round(ST.on/ST.sd*100)+'%':'–','darts that score')}${cell(ST.sd?(ST.sp/ST.sd*3).toFixed(1):'–','3-dart average')}</div><p class="sm">Counted from this update on. The average uses board points, before bonuses.</p><div class="lbl">Record vs Pip (wins–losses)</div><ol>${rows}</ol><div class="btns"><button data-act="back">Done</button></div>`)}
 function earn(n){COINS+=n;saveShop()}
 const qualifies=sc=>sc>0&&(BOARD.length<10||sc>BOARD[BOARD.length-1].s);
 
@@ -871,7 +877,7 @@ let clockBest=0;try{clockBest=+localStorage.getItem('pipdarts.clockbest')||0}cat
 let CBOARD=[];try{CBOARD=JSON.parse(localStorage.getItem('pipdarts.clockboard')||'[]');if(!Array.isArray(CBOARD))CBOARD=[]}catch(e){CBOARD=[]}
 const cQualifies=d=>d>0&&(CBOARD.length<10||d<CBOARD[CBOARD.length-1].s);
 function clockBoardCard(){
- const rows=CBOARD.map((r,i)=>`<li class="${r.id===M.cSaved?'me':''}"><span class="n">${i+1}</span><span class="who">${esc(r.n)}<small>${esc(r.d)}</small></span><span class="sc">${esc(r.s)} darts</span></li>`).join('');
+ const rows=CBOARD.map((r,i)=>`<li class="${r.id===M.cSaved?'me':''}"><span class="n">${i+1}</span><span class="who">${esc(r.n)}<small>${esc(CLOCK_TITLES[cTIdx(+r.s||99)][1])} · ${esc(r.d)}</small></span><span class="sc">${esc(r.s)} darts</span></li>`).join('');
  showCard(`<div class="tag">New Year\u2019s Eve</div><h2>Around the Clock</h2><p class="sm">Fewest darts, solo games, on this device</p>${rows?`<ol>${rows}</ol>`:'<p class="empty">No times yet. Ring in the new year!</p>'}<div class="btns"><button data-act="mstart">${G.phase==='end'?'Play again':'Play'}</button><button class="ghost" data-act="cback">Back</button></div>`);
 }
 function saveClockScore(nm){
@@ -880,6 +886,8 @@ function saveClockScore(nm){
  try{localStorage.setItem('pipdarts.clockboard',JSON.stringify(CBOARD));localStorage.setItem('pipdarts.name',nm)}catch(e){}
  S.chime();clockBoardCard();
 }
+const CLOCK_TITLES=[[20,'Father Time','The clock answers to you.'],[25,'Midnight Marksman','Right on the stroke of twelve.'],[32,'Countdown Captain','You call the countdown.'],[40,'Party Popper','A bang-up finish.'],[55,'Confetti Tosser','It all landed eventually.'],[1e9,'Fashionably Late','You made it. Eventually.']];
+const cTIdx=d=>CLOCK_TITLES.findIndex(t=>d<=t[0]);
 const clockMin=t=>Math.round((Math.min(t,21)-1)/20*57);
 const clockTime=t=>`11:${String(clockMin(t)).padStart(2,'0')} PM`;
 const DIFF={easy:['Easy',.22],medium:['Medium',.14],hard:['Hard',.08],vhard:['Very hard',.05]};
@@ -928,6 +936,7 @@ function matchImpact(x,y,blk){
  const p=M.pl[M.cur],o=M.pl[1-M.cur],lab=markLbl(r);
  if(G.mode==='clock'){
   p.darts++;const tg=p.tgt,hit=tg<=20?(!r.bull&&r.n===tg):!!r.bull;
+  if(!ai){if(tg===21)p.bt=(p.bt||0)+1;if(hit){p.run=(p.run||0)+1;if(p.run>=6)unlock('clockwork');if(tg<=20&&r.m===3)unlock('timewarp');if(tg===21&&p.bt===1)unlock('stroke')}else p.run=0}
   if(hit&&tg===21){M.won=M.cur;endT=true;popup(x,y,'MIDNIGHT!',lab,'#ffd866',44);burst(x,y,70,['#ffd34d','#fff','#c77dff','#7fd0ff'],420,'star');S.bong()}
   else if(hit){const nt=Math.min(21,tg+r.m);p.tgt=nt;popup(x,y,r.m>1?`+${r.m}`:'\u2713',lab,r.m>1?'#7dffb0':'#ffd866',r.m>1?40:34);S.tick();
    if(r.m>1)burst(x,y,24,['#ffd34d','#fff'],240,'star');
@@ -1272,13 +1281,13 @@ function clockEnd(){
  if(G.phase==='nye'){G.fw=[]}
  G.phase='end';const w=M.pl[M.won],vs=MS.cvs,solo=vs==='solo',youWon=!w.ai,me=M.pl[0];
  if(!M.counted){M.counted=true;ST.classic++;
-  if(!w.ai){unlock('midnight');if(w.darts<=30)unlock('clock30')}
+  if(!w.ai){unlock('midnight');ST.mid=(ST.mid||0)+1;if(w.darts<=30)unlock('clock30');if(w.darts<=20)unlock('clock20');if(vs==='pip'){unlock('clockpip');if(MS.diff==='hard')unlock('clockhard')}}
   let nb=false;if(solo){nb=!clockBest||me.darts<clockBest;if(nb){clockBest=me.darts;try{localStorage.setItem('pipdarts.clockbest',clockBest)}catch(e){}}}
   M.nb=nb;M.cSaved=-1;saveST();M.coins=solo?Math.max(10,70-me.darts):vs==='pip'?(youWon?{easy:20,medium:40,hard:60}[MS.diff]||40:10):10;earn(M.coins)}
- G.share=solo?`I went around the clock in ${me.darts} darts and rang in ${NYE_YEAR} with Pip! 🎆`:vs==='pip'?(youWon?`I beat Pip to midnight in Around the Clock on ${DIFF[MS.diff][0]}! 🎆`:`Pip beat me to midnight in Around the Clock. Rematch! 🎆`):`${w.name} reached midnight first in Around the Clock! 🎆`;
+ G.share=solo?`I went around the clock in ${me.darts} darts and earned the title ${CLOCK_TITLES[cTIdx(me.darts)][1]}! 🎆`:vs==='pip'?(youWon?`I beat Pip to midnight in Around the Clock on ${DIFF[MS.diff][0]}! 🎆`:`Pip beat me to midnight in Around the Clock. Rematch! 🎆`):`${w.name} reached midnight first in Around the Clock! 🎆`;
  const line=M.pl.map(p=>`<span><b>${p.darts}</b>${esc(p.name)} darts</span>`).join('');
  const h=solo?(M.nb?'New best!':'Happy New Year!'):vs==='pip'?(youWon?'You beat Pip to midnight!':'Pip got there first!'):esc(w.name)+' wins!';
- showCard(`<div class="tag">New Year\u2019s Eve</div><h1>${h}</h1>${solo?`<div class="big">${me.darts}</div><p class="sm">darts to go around the clock${clockBest&&!M.nb?` · Your best: ${clockBest}`:''}</p>`:`<p>${vs==='pip'?(youWon?'Pip blows a sad little noisemaker.':'Pip does a midnight jig.'):'Nice countdown, both of you.'}</p><div class="stats">${line}</div>`}<p class="newa">+${M.coins} jingle coins</p>${solo&&M.cSaved<0&&cQualifies(me.darts)?`<form id="nm"><input id="nmi" maxlength="12" placeholder="Your name" aria-label="Your name for the leaderboard" value="${esc(lastName)}" autocomplete="nickname"><button type="submit">Save</button></form><p class="sm">You made the Around the Clock top 10!</p>`:''}<div class="btns"><button data-act="mstart">Play again</button><button class="ghost" data-act="menu">Menu</button><button class="ghost" data-act="share">Share</button>${solo?'<button class="ghost" data-act="cboard">Leaderboard</button>':''}</div>`);
+ showCard(`<div class="tag">New Year\u2019s Eve</div><h1>${h}</h1>${solo?`<div class="big">${me.darts}</div><p class="sm">darts to go around the clock${clockBest&&!M.nb?` · Your best: ${clockBest}`:''}</p>${(()=>{const i=cTIdx(me.darts),T0=CLOCK_TITLES[i],nx=CLOCK_TITLES[i-1];return `<div class="ttl">${T0[1]}</div><p class="sm">${T0[2]}${nx?` Go around in ${nx[0]} darts to become a ${nx[1]}.`:''}</p>`})()}`:`<p>${vs==='pip'?(youWon?'Pip blows a sad little noisemaker.':'Pip does a midnight jig.'):'Nice countdown, both of you.'}</p><div class="stats">${line}</div>`}<p class="newa">+${M.coins} jingle coins</p>${solo&&M.cSaved<0&&cQualifies(me.darts)?`<form id="nm"><input id="nmi" maxlength="12" placeholder="Your name" aria-label="Your name for the leaderboard" value="${esc(lastName)}" autocomplete="nickname"><button type="submit">Save</button></form><p class="sm">You made the Around the Clock top 10!</p>`:''}<div class="btns"><button data-act="mstart">Play again</button><button class="ghost" data-act="menu">Menu</button><button class="ghost" data-act="share">Share</button>${solo?'<button class="ghost" data-act="cboard">Leaderboard</button>':''}</div>`);
  mood(youWon?'mad':'laugh',4);
 }
 function shareScore(btn){
