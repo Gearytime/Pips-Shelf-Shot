@@ -1,0 +1,13 @@
+{
+  "appId": "com.gearytime.pipsshelfshot",
+  "appName": "Pip's Shelf Shot",
+  "webDir": "www",
+  "backgroundColor": "#14050a",
+  "ios": {
+    "contentInset": "always",
+    "backgroundColor": "#14050a"
+  },
+  "android": {
+    "backgroundColor": "#14050a"
+  }
+}
