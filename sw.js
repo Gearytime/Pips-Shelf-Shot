@@ -3,9 +3,9 @@
 // connection. A fresh copy is fetched in the background; if it differs, the
 // cache is updated and the page is told a new version is ready.
 const CACHE = 'pip-shelf-shot';
-const CORE = ['./', 'index.html', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const CORE = ['./', 'index.html', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
+  'fonts/baloo2-latin.woff2', 'fonts/mountains-of-christmas-700-latin.woff2'];
 const PAGE = new URL('index.html', self.registration.scope).href;
-const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -44,8 +44,8 @@ async function page(e) {
   return (await fresh) || Response.error();
 }
 
-// Use the cached copy when there is one. Files from the game's own site are
-// also refreshed in the background so icons and the manifest stay current.
+// Use the cached copy when there is one, and refresh it in the background so
+// icons, fonts and the manifest stay current.
 async function cached(e, refresh) {
   const c = await caches.open(CACHE);
   const hit = await c.match(e.request);
@@ -62,7 +62,11 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   const scope = new URL(self.registration.scope);
-  if (req.mode === 'navigate' && url.origin === scope.origin) { e.respondWith(page(e)); return; }
+  if (req.mode === 'navigate') {
+    // Only the game page itself; other pages, like privacy.html, load normally.
+    const game = url.origin === scope.origin && (url.pathname === scope.pathname || url.pathname === scope.pathname + 'index.html');
+    if (game) e.respondWith(page(e));
+    return;
+  }
   if (url.origin === scope.origin) e.respondWith(cached(e, true));
-  else if (FONT_HOSTS.includes(url.hostname)) e.respondWith(cached(e, false));
 });
